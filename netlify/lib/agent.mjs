@@ -1,7 +1,8 @@
 // Agent IA du site (« L’agent des Légendes ») : répond aux questions, propose les espaces réellement libres et prépare un devis Nexudus.
 // Les données viennent toutes de Nexudus (catalogue relu toutes les 60 s). Le modèle ne peut proposer que ce que renvoient les outils :
 // aucun prix, aucune remise, aucun espace inventé. Le devis est créé en brouillon : l'équipe le relit et l'envoie depuis Flow.
-import { CFG, nx, contact, nettoie, emailValide, FORMULES_NX } from "./nexudus.mjs";
+import { CFG, nx, contact, nettoie, emailValide, FORMULES_NX, occupation, occupationPostes, HORAIRES, jourSemaine } from "./nexudus.mjs";
+import { etatPostes, joursPeriode } from "../functions/postes.mjs";
 import { synchro, catalogue } from "./catalogue.mjs";
 
 const RESPONSABLE = 1417540719;              // Matthias Cohen-Hadria (administrateur Flow)
@@ -11,6 +12,10 @@ const MODELE = () => process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 
 const eur = n => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n) + " €";
 const premierDuMoisSuivant = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10); };
+// Date et heure de Paris, pour que « demain », « jeudi » ou « ce soir » soient compris.
+const maintenantParis = lang => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date());
+const jourParis = (decalage = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + decalage * 864e5));
+const heureParis = iso => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const dateValide = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "") && !isNaN(new Date(s + "T12:00:00Z"));
 
 // ---- Données transmises au modèle (vue compacte du catalogue Nexudus) ----
@@ -56,6 +61,10 @@ Parcours « devis » (bureau privé, postes attitrés ou formule Nomade, tous me
 
 Besoin ponctuel (une journée, une demi-journée, quelques jours) : il n'y a pas de devis, mais ne réponds jamais par un simple refus. Oriente : réservation d'un poste à la journée (ouvrir_formulaire "poste"), Pass journée ou carnet de 10 passes (ouvrir_formulaire "pass"), salle à l'heure (ouvrir_formulaire "salle"). Visite : ouvrir_formulaire "visite".
 
+Disponibilités du jour même ou d'une date précise (postes flexibles à la demi-journée ou à la journée, salles de réunion à l'heure) : appelle toujours verifier_disponibilites avant de répondre, et donne le résultat (nombre de postes libres, créneaux libres de la salle). Ne dis jamais que tu n'as pas accès aux disponibilités. Si la salle demandée est prise, propose la plus proche qui est libre sur le même créneau et convient au nombre de personnes. Puis propose d'ouvrir la réservation (ouvrir_formulaire).
+
+Aujourd'hui : ${maintenantParis(lang)} (heure de Paris). Date du jour : ${jourParis()}, demain : ${jourParis(1)}.
+
 DONNÉES (lues dans Nexudus à l'instant) :
 ${JSON.stringify(donnees)}
 
@@ -70,9 +79,34 @@ const OUTILS = [
   { name: "preparer_devis", description: "Prépare le récapitulatif du devis pour l'offre choisie. Le site l'affiche avec un bouton « Confirmer le devis » ; c'est ce bouton qui crée le devis.",
     input_schema: { type: "object", properties: { option_id: { type: "string" }, prenom: { type: "string" }, nom: { type: "string" }, email: { type: "string" }, societe: { type: "string" }, telephone: { type: "string" }, domiciliation: { type: "boolean" }, resume_besoin: { type: "string", description: "Résumé en une ou deux phrases du besoin exprimé, pour l'équipe." } },
       required: ["option_id", "prenom", "nom", "email", "societe"] } },
+  { name: "verifier_disponibilites", description: "Disponibilités réelles lues dans Nexudus pour un jour donné : état de chacun des 20 postes flexibles par créneau (matin, après-midi, journée) et créneaux déjà réservés de chaque salle de réunion, avec les horaires d'ouverture.",
+    input_schema: { type: "object", properties: { jour: { type: "string", description: "AAAA-MM-JJ" }, quoi: { type: "string", enum: ["postes", "salles", "tout"] } }, required: ["jour"] } },
   { name: "ouvrir_formulaire", description: "Ouvre sur la page la bonne section : visite du lieu, réservation de salle, réservation de poste à la journée, achat de Pass journée ou de carnet.",
     input_schema: { type: "object", properties: { quoi: { type: "string", enum: ["visite", "salle", "poste", "pass"] } }, required: ["quoi"] } },
 ];
+
+// Disponibilités d'un jour : postes flexibles (même calcul que le plan du site) et salles (créneaux pris, heure de Paris).
+async function disponibilites({ jour, quoi }) {
+  if (!dateValide(jour)) return { ok: false, erreur: "Date invalide : utilisez AAAA-MM-JJ." };
+  if (jour < jourParis()) return { ok: false, erreur: "Cette date est passée." };
+  await synchro();
+  const h = HORAIRES[jourSemaine(jour)];
+  if (!h) return { ok: true, jour, ferme: true, note: "Le lieu est fermé ce jour-là." };
+  const res = { ok: true, jour, horaires: `${h[0]}h–${h[1]}h` };
+  if (quoi !== "salles") {
+    const jours = joursPeriode(jour, null, []);
+    const e = etatPostes(jours, await occupationPostes(jour, jour));
+    const compte = c => e.postes.filter(p => p.etat[c] === "libre").length;
+    res.postes_flexibles = { total: e.postes.length, creneaux: Object.fromEntries(Object.entries(e.creneaux).map(([c, x]) => [c, x ? { horaires: `${x.de}h–${x.a}h`, prix_ht: x.prix, postes_libres: compte(c), deja_passe: e.postes.every(p => p.etat[c] === "passe") } : { ferme: true }])) };
+  }
+  if (quoi !== "postes") {
+    const c = await catalogue();
+    res.salles = await Promise.all(c.salles.filter(s => s.visible).map(async s => ({ nom: s.nom, places: s.places, prix_heure_ht: s.prixHeure,
+      deja_reserve: (await occupation(s.id, jour)).map(b => `${heureParis(b.de)}–${heureParis(b.a)}`) })));
+    res.note_salles = "Une salle est libre sur un créneau qui ne chevauche aucune plage de deja_reserve, dans les horaires d'ouverture.";
+  }
+  return res;
+}
 
 // Options calculées côté serveur à partir de Nexudus (le modèle ne fait que les désigner).
 async function options({ personnes, date_arrivee, budget_mensuel_ht }) {
@@ -225,6 +259,7 @@ export async function repondre({ historique, lang, memo, cle }) {
           else res.deja_affichees = true;
         }
         else if (a.name === "preparer_devis") { res = await preparerDevis(a.input || {}, memo); if (res.ok) sortie.recap = await vueRecap(memo); }
+        else if (a.name === "verifier_disponibilites") res = await disponibilites(a.input || {});
         else if (a.name === "ouvrir_formulaire") { res = { ok: true, affiche: "Le site ouvre la section et l'indique au visiteur." }; if (!sortie.actions.includes(a.input?.quoi)) sortie.actions.push(a.input?.quoi); }
         else res = { ok: false, erreur: "Outil inconnu." };
       } catch (e) { console.error("outil", a.name, e.status || ""); res = { ok: false, erreur: "Le service est momentanément indisponible. Proposez une visite ou un rappel." }; }

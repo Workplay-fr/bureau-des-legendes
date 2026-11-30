@@ -98,9 +98,17 @@ function brancherCal() {
 let jeton = 0;
 async function chargerEtat() {
   const j = ++jeton; E.charge = true; E.erreur = null; rafraichir();
-  try { const d = await donnees.etat(E.jour, E.fin, E.samedi); if (j !== jeton) return; E.etat = d; fichesNexudus(d); }
+  try { const d = await donnees.etat(E.jour, E.fin, E.samedi); if (j !== jeton) return; E.etat = d; fichesNexudus(d); basculerCreneau(d); }
   catch (e) { if (j !== jeton) return; E.etat = null; E.erreur = e.message || "Disponibilités indisponibles pour le moment."; }
   E.charge = false; rafraichir();
+}
+
+// Si le créneau choisi est déjà passé ce jour-là (journée l'après-midi), on bascule sur le premier créneau encore ouvert.
+function basculerCreneau(d) {
+  const ouvert = c => d && d.postes && d.postes.some(p => p.etat[c] !== "passe");
+  if (ouvert(E.creneau)) return;
+  const autre = ["journee", "matin", "apres"].find(ouvert);
+  if (autre) { E.creneau = autre; dessinerBarre(); }
 }
 
 /* ---------- Repères sur la scène ---------- */

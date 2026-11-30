@@ -11,7 +11,7 @@ const erreurNx = e => String(e.message || "").slice(0, 300) + (e.details ? " " +
 
 // Jours d'une réservation : un seul jour, ou tous les jours ouverts entre deux dates (31 jours au plus) qui tombent sur les jours de semaine retenus.
 const JOURS_NX = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
-function joursPeriode(jour, fin, jsem) {
+export function joursPeriode(jour, fin, jsem) {
   if (!fin) return [jour];
   const [y, m, d] = jour.split("-").map(Number), c = new Date(Date.UTC(y, m - 1, d)), res = [];
   for (let k = 0; k < 32; k++, c.setUTCDate(c.getUTCDate() + 1)) { const v = c.toISOString().slice(0, 10); if (v > fin) break; if (jsem.includes(c.getUTCDay()) && creneauPoste(v, "journee")) res.push(v); }
@@ -26,7 +26,7 @@ const chevauche = (occ, id, de, a) => (occ[id] || []).some(b => new Date(b.a) > 
 
 // État de chaque poste pour chaque créneau, sur l'ensemble des jours demandés : "libre" seulement si le poste l'est tous ces jours-là,
 // "pris" dès qu'un jour est réservé, "passe" si un créneau est déjà terminé ou le lieu fermé. Le prix est celui de tous les jours réunis.
-function etatPostes(jours, occ) {
+export function etatPostes(jours, occ) {
   const limite = new Date(Date.now() + 30 * 60e3), jour = jours[0] || null;
   const creneaux = {};
   for (const c of Object.keys(TARIFS_POSTE)) {
@@ -42,6 +42,8 @@ function etatPostes(jours, occ) {
         const h = creneauPoste(j, c); if (!h || h[1] <= h[0]) { e = "passe"; break; }
         const de = parisVersUtc(j, h[0]), a = parisVersUtc(j, h[1]);
         if (a < limite) { e = "passe"; break; }
+        // La journée commence le matin : une fois la matinée terminée, il ne reste que l'après-midi.
+        if (c === "journee" && parisVersUtc(j, creneauPoste(j, "matin")[1]) < limite) { e = "passe"; break; }
         if (chevauche(occ, id, de, a)) e = "pris";
       }
       etat[c] = e;
@@ -85,7 +87,8 @@ const traiter = async (req) => {
   if (!d.accord) return json(400, { ok: false, erreur: "Merci d'accepter les conditions de réservation." });
 
   const de = parisVersUtc(jours[0], h[0]), a = parisVersUtc(jours[0], h[1]);
-  if (a < new Date(Date.now() + 30 * 60e3) || de > new Date(Date.now() + 90 * 864e5)) return json(400, { ok: false, erreur: "Choisissez un créneau à venir." });
+  const finMatin = parisVersUtc(jours[0], creneauPoste(jours[0], "matin")[1]);
+  if (a < new Date(Date.now() + 30 * 60e3) || de > new Date(Date.now() + 90 * 864e5) || (creneau === "journee" && finMatin < new Date(Date.now() + 30 * 60e3))) return json(400, { ok: false, erreur: "Choisissez un créneau à venir." });
 
   try {
     const occ = await occupationPostes(jours[0], jours[jours.length - 1]);
