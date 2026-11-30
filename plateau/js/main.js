@@ -15,7 +15,7 @@ const iso = c => c.toISOString().slice(0, 10);
 const quand = () => { const js = E.etat && E.etat.jours; return !E.fin || !js || js.length < 2 ? jourLong(E.jour) : `${js.length} jours, du ${jourCourt(js[0])} au ${jourCourt(js[js.length - 1])}`; };
 
 const LIEN = new URLSearchParams(location.search);
-const E = { jour: /^\d{4}-\d{2}-\d{2}$/.test(LIEN.get("jour") || "") ? LIEN.get("jour") : null, creneau: "journee", zone: null, etat: null, charge: false, erreur: null, choix: null, etape: 1, envoi: false, ouvertLe: 0, fin: null, survol: null, form: {}, fin: null, samedi: false };
+const E = { jour: /^\d{4}-\d{2}-\d{2}$/.test(LIEN.get("jour") || "") ? LIEN.get("jour") : null, creneau: "journee", zone: null, etat: null, charge: false, erreur: null, choix: null, etape: 1, envoi: false, ouvertLe: 0, fin: null, survol: null, form: {}, ok: null, samedi: false };
 let scene = null;
 const parCode = Object.fromEntries(POSTES_PLAN.map(p => [p.code, p]));
 const codeDe = nom => String(nom || "").replace(/^Poste\s+/i, "");
@@ -133,7 +133,7 @@ function rafraichir() {
       el.lastElementChild.innerHTML = `${esc(p.nom)}<span>${esc(libelleEtat(e))}</span>`; }
   }
   if (scene) { scene.majEtats(etats); scene.ambiance(E.creneau); }
-  for (const c in reperes) reperes[c].classList.toggle("scelle", !!E.fin && E.choix === c);
+  for (const c in reperes) reperes[c].classList.toggle("scelle", !!E.ok && E.choix === c);
   // compteur
   const visibles = POSTES_PLAN.filter(p => !E.zone || p.zone === E.zone), libres = visibles.filter(p => etats[p.code] === "libre").length;
   const avant = Number($("compte").querySelector("b")?.dataset.n);
@@ -163,7 +163,7 @@ function dessinerListe() {
 /* ---------- Fiche et réservation ---------- */
 function choisir(code, o = {}) {
   if (E.envoi) return;
-  if (code !== E.choix) { E.etape = 1; E.fin = null; E.msg = null; }
+  if (code !== E.choix) { E.etape = 1; E.ok = null; E.msg = null; }
   E.choix = code; const f = $("fiche");
   document.body.classList.toggle("fiche-ouverte", !!code);
   if (!code) { f.hidden = true; scene && scene.choisir(null); cadrer(); rafraichir(); return; }
@@ -176,8 +176,8 @@ function cadrer() { if (!scene) return; const etroit = matchMedia("(max-width:82
 function dessinerFiche() {
   const p = parCode[E.choix], z = ZONES[p.zone], box = $("f-corps"), e = etatDe(p.code), px = prix(E.creneau);
   const tete = `<div><span class="label">Poste flexible · ${esc(z.nom)}</span><h2 id="f-nom">${esc(p.nom)}</h2></div>`;
-  if (E.fin) {
-    const r = E.fin;
+  if (E.ok) {
+    const r = E.ok;
     box.innerHTML = `${tete}
       <svg class="sceau" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="36"/><path d="M25 39l9 9 17-19"/></svg>
       <p style="font-size:17px">${r.simule ? "Réservation simulée." : `C'est noté, ${esc(r.prenom)}.`}</p>
@@ -260,7 +260,7 @@ async function envoyer() {
     await new Promise(r => setTimeout(r, Math.max(attente, 1100)));
     E.statut = "Réservation"; E.statutLong = donnees.source === "simule" ? "Réservation simulée…" : "Réservation du poste dans Nexudus…"; dessinerFiche();
     const r = await donnees.reserver(v), px = prix(v.creneau);
-    E.fin = { ...r, prenom: v.prenom, email: v.email, jour: v.jour, quand: quand(), creneau: v.creneau, heures: heures(v.creneau), ttc: (r.montantHt ?? px) * 1.2 };
+    E.ok = { ...r, prenom: v.prenom, email: v.email, jour: v.jour, quand: quand(), creneau: v.creneau, heures: heures(v.creneau), ttc: (r.montantHt ?? px) * 1.2 };
     E.envoi = false; scene && scene.tamponner(code); await chargerEtat();
     // si la relecture échoue, on reflète quand même la réservation qui vient d'être faite
     if (E.etat && !r.simule) { const q = posteApi(code); if (q && q.etat[v.creneau] === "libre") { q.etat[v.creneau] = "pris"; q.etat.journee = "pris"; rafraichir(); } }
