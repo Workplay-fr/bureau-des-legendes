@@ -11,6 +11,9 @@ const COOKIE = "bdl_acces";
 const DUREE = 60 * 60 * 24 * 30; // 30 jours
 
 import { contact } from "../lib/nexudus.mjs";
+import { TURNSTILE_SITEKEY, cookieEmail, lireCookieEmail, demanderAcces, suivre, injecter, relaisVu, estPageHtml } from "../lib/demo-acces.mjs";
+// Accès visiteur (déc. 2026) : un e-mail suffit, avec anti-robot Turnstile vérifié par workplay.fr, qui enregistre la visite,
+// envoie l'e-mail avec les liens des deux démonstrateurs et suit la lecture de la vidéo. Les mots de passe restent pour l'équipe.
 
 const env = k => (globalThis.Netlify && Netlify.env.get(k)) || (globalThis.process && process.env[k]) || "";
 
@@ -85,6 +88,7 @@ export default async (req, context) => {
   const secret = secrets.length > 0 || !!invite;
   const jetons = await Promise.all(secrets.map(jeton));
   const jetonInvite = invite ? await jeton(invite) : null;
+  const cleSite = secrets[0] || invite || "bdl";
   if (jetonInvite) jetons.push(jetonInvite);
 
   if (p === "/deconnexion") {
@@ -96,6 +100,15 @@ export default async (req, context) => {
     const mdp = f ? String(f.get("mot_de_passe") || "") : "";
     const email = f ? String(f.get("email") || "").trim().toLowerCase() : "";
     const suite = versInterne(f && f.get("suite"));
+    if (!mdp) {
+      // Visiteur : e-mail + anti-robot
+      if (!emailValide(email)) return page(suite, "Indiquez votre adresse e-mail pour entrer.", 400, email);
+      const r = await demanderAcces({ email, site: "bdl", ts: f ? String(f.get("cf-turnstile-response") || "") : "", page: suite, req });
+      if (!r.ok) return page(suite, r.erreur === "robot" ? "La vérification anti-robot n'a pas abouti. Réessayez." : "L'accès est momentanément indisponible. Réessayez dans un instant.", 403, email);
+      const tache = signaler(context, req, email, suite);
+      if (context.waitUntil) context.waitUntil(tache); else await tache;
+      return new Response(null, { status: 303, headers: { location: suite, "set-cookie": `${COOKIE}=${await cookieEmail(cleSite, email, r.jeton)}; Path=/; Max-Age=${DUREE}; HttpOnly; Secure; SameSite=Lax`, "x-robots-tag": "noindex, nofollow" } });
+    }
     if (!secret) return page(suite, "L'accès n'est pas encore configuré. Revenez un peu plus tard.", 503, email);
     const saisi = await jeton(mdp);
     const attendu = jetons.find(j => egal(saisi, j));
@@ -113,8 +126,12 @@ export default async (req, context) => {
   }
 
   const recu = lireCookie(req, COOKIE);
-  if (recu && jetons.some(j => egal(recu, j))) {
-    const r = await context.next();
+  const acces = recu.startsWith("v2.") ? await lireCookieEmail(cleSite, recu) : null;
+  if (acces || (recu && jetons.some(j => egal(recu, j)))) {
+    if (acces && p === "/__vu" && req.method === "POST") return relaisVu(req, acces, "bdl");
+    if (acces && estPageHtml(req, p) && context.waitUntil) context.waitUntil(suivre(acces, "bdl", { type: "page", chemin: p }));
+    let r = await context.next();
+    if (acces && typeof HTMLRewriter !== "undefined") r = injecter(r);
     const h = new Headers(r.headers); h.set("x-robots-tag", "noindex, nofollow");
     return new Response(r.body, { status: r.status, headers: h });
   }
@@ -128,22 +145,22 @@ export default async (req, context) => {
 // Textes de l'écran d'accès : en anglais quand la page demandée est celle de la version anglaise.
 const TEXTES = {
   fr: { lang: "fr", acces: "Accès sur invitation", titre: "Bienvenue au Bureau des Légendes.", sous: "Une adresse imaginaire au 312, boulevard Haussmann, et une démonstration grandeur nature de Nexudus.",
-    commencer: "Entrer", entree: "appuyez sur <b>Entrée ↵</b>", q1: "Votre e-mail professionnel ?", a1: "Pour que l'équipe puisse vous recontacter au sujet de cette démonstration.",
-    ph1: "nom@entreprise.fr", ok: "OK", passer: "Accès équipe : passer cette étape", q2: "Le mot de passe qui vous a été communiqué.", a2: "Il figure dans votre invitation.",
+    commencer: "Entrer", entree: "appuyez sur <b>Entrée ↵</b>", q1: "Votre e-mail professionnel ?", a1: "Pour visiter le site et voir la vidéo côté exploitant. Vous recevrez aussi un e-mail avec les liens des deux démonstrateurs.",
+    ph1: "nom@entreprise.fr", ok: "Entrer", passer: "Accès équipe : mot de passe", q2: "Le mot de passe qui vous a été communiqué.", a2: "Il figure dans votre invitation.",
     ph2: "Mot de passe", afficher: "Afficher", masquer: "Masquer", entrer: "Entrer", retour: "Retour", mailKo: "Cette adresse ne semble pas valide.",
-    rgpd: "Votre e-mail est transmis à l'équipe Nexudus, qui pourra vous recontacter au sujet de cette démonstration. Il ne sert à rien d'autre.",
+    rgpd: "Votre e-mail sert uniquement à vous donner accès à la démonstration et à vous recontacter à ce sujet. Il est partagé avec Workplay et l'équipe Nexudus, et ne sert à rien d'autre.",
     fictif: "Le Bureau des Légendes est un lieu fictif, créé pour montrer Nexudus en situation.", nx: "Découvrir Nexudus", etape: "Étape" },
   en: { lang: "en", acces: "By invitation", titre: "Welcome to Bureau des Légendes.", sous: "An imaginary address at 312, boulevard Haussmann, and a full-scale Nexudus demo.",
-    commencer: "Come in", entree: "press <b>Enter ↵</b>", q1: "Your work email?", a1: "So the team can get back to you about this demo.",
-    ph1: "name@company.com", ok: "OK", passer: "Team access: skip this step", q2: "The password you were given.", a2: "You will find it in your invitation.",
+    commencer: "Come in", entree: "press <b>Enter ↵</b>", q1: "Your work email?", a1: "To visit the site and watch the operator-side video. You will also receive an email with links to both demos.",
+    ph1: "name@company.com", ok: "Enter", passer: "Team access: password", q2: "The password you were given.", a2: "You will find it in your invitation.",
     ph2: "Password", afficher: "Show", masquer: "Hide", entrer: "Enter", retour: "Back", mailKo: "This address does not look valid.",
-    rgpd: "Your email is shared with the Nexudus team, who may contact you about this demo. It is not used for anything else.",
+    rgpd: "Your email is only used to give you access to the demo and to contact you about it. It is shared with Workplay and the Nexudus team, and is not used for anything else.",
     fictif: "Bureau des Légendes is a fictional place, created to show Nexudus at work.", nx: "Discover Nexudus", etape: "Step" },
 };
-const ERREURS_EN = { "Ce mot de passe n'est pas le bon.": "This password is incorrect.", "Indiquez votre adresse e-mail pour entrer.": "Please enter your email address to come in.", "L'accès n'est pas encore configuré. Revenez un peu plus tard.": "Access is not set up yet. Please come back a little later." };
+const ERREURS_EN = { "La vérification anti-robot n'a pas abouti. Réessayez.": "The anti-bot check failed. Please try again.", "L'accès est momentanément indisponible. Réessayez dans un instant.": "Access is temporarily unavailable. Please try again shortly.", "Ce mot de passe n'est pas le bon.": "This password is incorrect.", "Indiquez votre adresse e-mail pour entrer.": "Please enter your email address to come in.", "L'accès n'est pas encore configuré. Revenez un peu plus tard.": "Access is not set up yet. Please come back a little later." };
 function page(suite, erreur, status, email = "") {
   const en = /^\/(en|plateau\/en)(\/|$|\?)/.test(suite), T = TEXTES[en ? "en" : "fr"];
-  const erreurMail = /e-mail/.test(erreur);
+  const erreurMail = /e-mail|robot|momentanément/.test(erreur);
   if (en && erreur) erreur = ERREURS_EN[erreur] || erreur;
   // Étape d'ouverture : l'accueil, ou directement la question en défaut après une erreur
   const depart = !erreur ? 0 : erreurMail ? 1 : 2;
@@ -159,6 +176,7 @@ function page(suite, erreur, status, email = "") {
 <link rel="icon" type="image/png" href="/img/mark-noir.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style>
 :root{--noir:#140D08;--creme:#F6F1EB;--gris:#C9C0B6;--bleu:#7FA6D6;--f:"Jost","Futura","Century Gothic","Avenir Next",system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);--g:max(22px,clamp(22px,5vw,72px),env(safe-area-inset-left,0px))}
 *{box-sizing:border-box}
@@ -259,14 +277,16 @@ html:not(.js) .pas[data-p="0"],html:not(.js) .etapes,html:not(.js) [data-suite]{
       <label class="qq" for="email">${T.q1}</label>
       <p class="aide">${T.a1}</p>
       <div class="champ"><input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="${T.ph1}" value="${sur(email)}"></div>
+      <div class="cf-turnstile" data-sitekey="${TURNSTILE_SITEKEY}" data-theme="dark" data-appearance="interaction-only" style="margin-top:14px"></div>
       <p class="err" role="alert" id="err1">${depart === 1 ? sur(erreur) : ""}</p>
       <div class="actions"><button class="btn" type="button" data-suite>${T.ok} <i aria-hidden="true">✓</i></button><span class="astuce">${T.entree}</span><button class="lien" type="button" data-passer>${T.passer}</button></div>
+      <p class="rgpd">${T.rgpd}</p>
     </section>
     <section class="pas" data-p="2">
       <span class="num">02</span>
       <label class="qq" for="mdp">${T.q2}</label>
       <p class="aide">${T.a2}</p>
-      <div class="champ"><input id="mdp" name="mot_de_passe" type="password" autocomplete="current-password" placeholder="${T.ph2}" required><button class="oeil" type="button" id="oeil" aria-controls="mdp" aria-pressed="false">${T.afficher}</button></div>
+      <div class="champ"><input id="mdp" name="mot_de_passe" type="password" autocomplete="current-password" placeholder="${T.ph2}"><button class="oeil" type="button" id="oeil" aria-controls="mdp" aria-pressed="false">${T.afficher}</button></div>
       <p class="err" role="alert" id="err2">${depart === 2 ? sur(erreur) : ""}</p>
       <div class="actions"><button class="btn" type="submit">${T.entrer} <i aria-hidden="true">→</i></button><span class="astuce">${T.entree}</span></div>
       <p class="rgpd">${T.rgpd}</p>
@@ -275,7 +295,7 @@ html:not(.js) .pas[data-p="0"],html:not(.js) .etapes,html:not(.js) [data-suite]{
 </main>
 <footer class="bas">
   <p style="margin:0;max-width:44em">${T.fictif} <a href="https://nexudus.com" target="_blank" rel="noopener">${T.nx}</a></p>
-  <div class="etapes"><button class="retour" type="button" id="retour" aria-label="${T.retour}" hidden>↑</button><span id="compte">${T.etape} 0 / 2</span><span class="barre" id="barre"></span></div>
+  <div class="etapes"><button class="retour" type="button" id="retour" aria-label="${T.retour}" hidden>↑</button><span id="compte">${T.etape} 0 / 1</span><span class="barre" id="barre"></span></div>
 </footer>
 <script>
 (() => {
@@ -287,13 +307,13 @@ html:not(.js) .pas[data-p="0"],html:not(.js) .etapes,html:not(.js) [data-suite]{
     if (n === k) return;
     pas.forEach((p, i) => { p.classList.toggle("on", i === n); p.classList.toggle("passe", i < n); p.setAttribute("aria-hidden", String(i !== n)); p.inert = i !== n; });
     k = n; document.body.classList.toggle("q", n > 0);
-    compte.textContent = "${T.etape} " + n + " / 2"; barre.style.setProperty("--p", n / 2); retour.hidden = n === 0;
+    compte.textContent = "${T.etape} " + Math.min(n, 1) + " / 1"; barre.style.setProperty("--p", Math.min(n, 1)); retour.hidden = n === 0;
     const champ = pas[n].querySelector("input:not([type=hidden])");
     setTimeout(() => (champ || pas[n].querySelector("button")).focus({ preventScroll: true }), 450);
   }
   function suivant(){
     if (k === 0) return aller(1);
-    if (k === 1){ const v = mail.value.trim(); if (v && !valide(v)){ e1.textContent = ""; void e1.offsetWidth; e1.textContent = "${T.mailKo}"; return; } e1.textContent = ""; return aller(2); }
+    if (k === 1){ const v = mail.value.trim(); if (!valide(v)){ e1.textContent = ""; void e1.offsetWidth; e1.textContent = "${T.mailKo}"; return; } e1.textContent = ""; mdp.value = ""; return f.requestSubmit ? f.requestSubmit() : f.submit(); }
     if (k === 2) f.requestSubmit ? f.requestSubmit() : f.submit();
   }
   document.querySelectorAll("[data-suite]").forEach(b => b.addEventListener("click", suivant));
@@ -302,7 +322,7 @@ html:not(.js) .pas[data-p="0"],html:not(.js) .etapes,html:not(.js) [data-suite]{
   document.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.isComposing && !(e.target.closest && e.target.closest("button"))){ e.preventDefault(); suivant(); }
   });
-  f.addEventListener("submit", e => { if (!mdp.value){ e.preventDefault(); aller(2); mdp.focus(); } });
+  f.addEventListener("submit", e => { if (k === 2 && !mdp.value){ e.preventDefault(); mdp.focus(); } });
   const o = document.getElementById("oeil");
   o.addEventListener("click", () => { const v = mdp.type === "password"; mdp.type = v ? "text" : "password"; o.textContent = v ? "${T.masquer}" : "${T.afficher}"; o.setAttribute("aria-pressed", String(v)); mdp.focus(); });
   // Badge : « Powered by Nexudus » et « Integrated by Workplay » en alternance toutes les 5 secondes
