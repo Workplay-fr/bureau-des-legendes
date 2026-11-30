@@ -30,6 +30,9 @@ SNIP = [
 
 # ---------------------------------------------------------------- 2. textes de la page (nœuds texte exacts)
 TEXT = {
+    "Autre démonstrateur": "Another demo",
+    "StockBox, self-stockage": "StockBox, self storage",
+    "Le même principe pour un centre de self-stockage : on choisit son box dans l'immeuble, le contrat se crée dans Nexudus.": "The same idea for a self-storage centre: you pick your unit in the building and the contract is created in Nexudus.",
     "Souhaitez-vous domicilier le siège de votre société chez nous ?": "Would you like to register your company's head office with us?",
     "Votre siège social au 312 boulevard Haussmann, avec l'attestation pour le greffe. L'option n'est activée, et facturée, qu'après la validation de votre dossier.": "Your registered office at 312 boulevard Haussmann, with the certificate for the company registry. The option is only activated, and invoiced, once your file is approved.",
     "Société en cours de création : le SIREN suivra après l'immatriculation.": "Company being formed: the SIREN will follow once registered.",
@@ -458,6 +461,7 @@ page = page.replace('href="../plateau/"', 'href="../plateau/en/"')
 page = remplacer(page, '<a class="langue" href="../en/" hreflang="en" lang="en" aria-label="English version">EN</a>', '<a class="langue" href="../" hreflang="fr" lang="fr" aria-label="Version française">FR</a>', "langue")
 page = remplacer(page, '<a class="langue" href="../en/" hreflang="en" lang="en">English</a>', '<a class="langue" href="../" hreflang="fr" lang="fr">Français</a>', "langue")
 
+page = remplacer(page, 'href="https://stockbox.workplay.fr/"', 'href="https://stockbox.workplay.fr/en/"', "autre démo")
 if reste: print("Textes français possibles encore présents :", *reste, sep="\n  ")
 if erreurs:
     print(*erreurs, sep="\n"); sys.exit(1)

@@ -183,6 +183,8 @@ button:hover{background:#2a1d13;transform:translateY(-1px)}
 .mdp{display:none;margin-top:14px}.mdp.on{display:flex}
 .note{margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.2);font-size:13px;color:rgba(255,255,255,.72)}
 .note b{color:#fff;font-weight:500}.note a{color:var(--bleu)}
+.autre{display:flex;align-items:center;gap:12px;margin-top:16px;padding:8px 12px 8px 8px;border-radius:16px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.78);font-size:13px;text-decoration:none;transition:background .2s}
+.autre:hover{background:rgba(255,255,255,.14);color:#fff}.autre img{width:56px;height:38px;object-fit:cover;border-radius:10px;flex:none}.autre b{color:#fff;font-weight:500}.autre i{margin-left:auto;font-style:normal;color:var(--bleu)}
 @keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.carte{animation:none}}
 </style></head><body><main><form class="carte" method="post" action="/connexion" id="f">
@@ -196,6 +198,7 @@ button:hover{background:#2a1d13;transform:translateY(-1px)}
 <button class="equipe" type="button" id="eq">${T("Accès équipe : mot de passe", "Team access: password")}</button>
 <div class="champ mdp ${equipe ? "on" : ""}" id="mdp"><input name="mot_de_passe" type="password" placeholder="${T("Mot de passe", "Password")}" autocomplete="current-password" aria-label="${T("Mot de passe", "Password")}"><button type="submit">OK</button></div>
 <div class="note"><b>${T("Un lieu imaginaire.", "An imaginary place.")}</b> ${T("Le Bureau des Légendes est un coworking fictif, au 312, boulevard Haussmann. Disponibilités, réservations, devis et contrats fonctionnent avec", "Bureau des Légendes is a fictional coworking space at 312, boulevard Haussmann. Availability, bookings, quotes and contracts run on")} <b>Nexudus</b>${T(", la plateforme de gestion utilisée par plus de 4 000 espaces dans 90 pays.", ", the management platform used by more than 4,000 spaces in 90 countries.")} <a href="https://nexudus.com" target="_blank" rel="noopener">${T("Découvrir Nexudus", "Discover Nexudus")}</a></div>
+<a class="autre" href="https://stockbox.workplay.fr/${en ? "en/" : ""}" target="_blank" rel="noopener"><img src="https://stockbox.workplay.fr/img/facade.webp" alt="" width="64" height="44"><span>${T("Voir aussi", "See also")} <b>${T("StockBox, la démo self-stockage", "StockBox, the self-storage demo")}</b></span><i aria-hidden="true">→</i></a>
 </form></main>
 <script>document.getElementById("eq").addEventListener("click",()=>{const m=document.getElementById("mdp");m.classList.toggle("on");if(m.classList.contains("on")){document.querySelector("[name=email]").removeAttribute("required");m.querySelector("input").focus()}})</script>
 </body></html>`;

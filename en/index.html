@@ -477,6 +477,16 @@ section{padding-block:clamp(72px,9vw,128px)}
 .ftr li a:hover{color:var(--fg);text-decoration:underline}
 .ftr .bot{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;margin-top:52px;padding-top:22px;border-top:1px solid var(--line);font-size:13.5px;color:var(--fg-2)}
 @media (max-width:760px){.ftr .top{grid-template-columns:minmax(0,1fr)}}
+.ftr .autre-demo{display:flex;align-items:center;gap:22px;margin-top:48px;padding:16px 22px 16px 16px;border:1px solid var(--line);text-decoration:none;color:var(--fg);transition:border-color .3s,background .3s}
+.ftr .autre-demo:hover{border-color:var(--line-2);background:rgba(255,255,255,.04)}
+.ftr .autre-demo img{height:auto;width:120px;aspect-ratio:16/10;object-fit:cover;flex:none}
+.ftr .ad-txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ftr .ad-label{font:400 11px/1.4 var(--f);letter-spacing:.22em;text-transform:uppercase;color:#8FB0D6}
+.ftr .ad-titre{font:300 20px/1.3 var(--f);letter-spacing:.04em;text-transform:uppercase}
+.ftr .ad-sous{font-size:14px;color:var(--fg-2)}
+.ftr .ad-fl{margin-left:auto;font-size:22px;transition:transform .3s}
+.ftr .autre-demo:hover .ad-fl{transform:translateX(4px)}
+@media (max-width:560px){.ftr .autre-demo img{width:84px}.ftr .ad-fl{display:none}}
 
 /* Rideau de transition entre les pages */
 #rideau{position:fixed;inset:0;z-index:300;background:var(--noir);transform:translateY(100%);display:grid;place-items:center;pointer-events:none;padding:0 24px;visibility:hidden}
@@ -1305,6 +1315,7 @@ section.tf-q{padding-block:0}
       <div><h4>The place</h4><ul><li><a href="#espaces">Spaces</a></li><li><a href="#formules">Memberships</a></li><li><a href="#evenements">Events</a></li><li><a href="#contact">Contact</a></li></ul></div>
       <div><h4>Members</h4><ul><li><a data-portal="login" href="#">Member area</a></li><li><a data-portal="bookings" href="#">Book a room</a></li><li><a data-portal="events" href="#">Calendar</a></li><li><a href="#" data-membre="">Become a member</a></li></ul></div>
     </div>
+    <a class="autre-demo" href="https://stockbox.workplay.fr/en/" target="_blank" rel="noopener"><img src="https://stockbox.workplay.fr/img/facade.webp" alt="" width="160" height="100" loading="lazy"><span class="ad-txt"><span class="ad-label">Another demo</span><span class="ad-titre">StockBox, self storage</span><span class="ad-sous">The same idea for a self-storage centre: you pick your unit in the building and the contract is created in Nexudus.</span></span><span class="ad-fl" aria-hidden="true">→</span></a>
     <div class="bot"><span>312, boulevard Haussmann, 75009 Paris</span><span>Demo venue · bookings and member area powered by Nexudus</span></div>
   </div>
 </footer>
