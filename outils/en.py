@@ -12,6 +12,8 @@ src = (RACINE / "index.html").read_text()
 
 # ---------------------------------------------------------------- 1. morceaux de HTML (avec exposants)
 SNIP = [
+    ('optgroup label="Conseil en immobilier d\'entreprise"', 'optgroup label="Commercial real estate advisers"'),
+    ('optgroup label="Spécialistes des bureaux flexibles"', 'optgroup label="Flexible office specialists"'), ('optgroup label="Autre"', 'optgroup label="Other"'),
     ("Paris IX<sup>e</sup>", "Paris 9<sup>th</sup>"),
     ("Vingt postes flexibles au 1<sup>er</sup> étage, seize postes attitrés au 2<sup>e</sup>. Bureaux en chêne, lampes en laiton, prises à chaque place et lumière du boulevard.",
      "Twenty flexible desks on the 1<sup>st</sup> floor, sixteen dedicated desks on the 2<sup>nd</sup>. Oak desks, brass lamps, a socket at every seat and light from the boulevard."),
@@ -30,6 +32,19 @@ SNIP = [
 
 # ---------------------------------------------------------------- 2. textes de la page (nœuds texte exacts)
 TEXT = {
+    # Brokers et apporteurs d'affaires
+    "Broker ou apporteur d'affaires ?": "Broker or introducer?", "Présentez-nous un client": "Introduce a client to us",
+    "Pour moi ou mon équipe": "For me or my team", "Je suis broker": "I'm a broker",
+    "Votre cabinet": "Your firm", "Choisissez votre cabinet": "Choose your firm", "Indépendant ou autre cabinet": "Independent or other firm",
+    "Nom du cabinet": "Firm name", "E-mail professionnel": "Work email",
+    "Votre demande arrive directement chez notre responsable commercial.": "Your request goes straight to our sales lead.",
+    "Le besoin du client": "The client's needs", "Client (facultatif)": "Client (optional)",
+    "1 à 5 postes": "1 to 5 desks", "6 à 10 postes": "6 to 10 desks", "11 à 20 postes": "11 to 20 desks", "21 à 50 postes": "21 to 50 desks", "Plus de 50 postes": "More than 50 desks", "À préciser": "To be confirmed",
+    "Ce qu'il recherche": "What they are looking for", "Postes résidents": "Resident desks", "Plateau privatisé": "Private floor",
+    "Emménagement": "Move-in", "Dès que possible": "As soon as possible", "Sous 3 mois": "Within 3 months", "3 à 6 mois": "3 to 6 months", "Au-delà de 6 mois": "Beyond 6 months",
+    "Budget (facultatif)": "Budget (optional)", "Ses besoins": "Their needs",
+    "J'accepte que le Bureau des Légendes me recontacte au sujet de cette demande.": "I agree that the Bureau des Légendes may contact me about this request.",
+    "← Vos coordonnées": "← Your details", "Transmettre la demande": "Send the request",
     "Souhaitez-vous domicilier le siège de votre société chez nous ?": "Would you like to register your company's head office with us?",
     "Votre siège social au 312 boulevard Haussmann, avec l'attestation pour le greffe. L'option n'est activée, et facturée, qu'après la validation de votre dossier.": "Your registered office at 312 boulevard Haussmann, with the certificate for the company registry. The option is only activated, and invoiced, once your file is approved.",
     "Société en cours de création : le SIREN suivra après l'immatriculation.": "Company being formed: the SIREN will follow once registered.",
@@ -191,6 +206,8 @@ TEXT = {
 
 # ---------------------------------------------------------------- 3. attributs (alt, aria-label, placeholder, title)
 ATTR = {
+    "Qui fait la demande ?": "Who is making the request?", "Confidentiel ? Laissez vide.": "Confidential? Leave blank.",
+    "Par poste ou au total, HT": "Per desk or in total, excl. VAT", "Durée d'engagement, salles de réunion, image, contraintes…": "Commitment, meeting rooms, image, constraints…",
     "Le Bureau des Légendes": "The Bureau des Légendes", "Le lieu en images": "The space in pictures",
     "La porte": "The door", "Le hall": "The hall", "La verrière": "The glass roof", "Le plateau": "The floor",
     "Dénomination de la société": "Company name",

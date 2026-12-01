@@ -184,6 +184,7 @@ const EN = {
   "Demande illisible.": "Unreadable request.",
   "Impossible de lire les disponibilités pour le moment.": "Availability cannot be read at the moment.",
   "Indiquez votre nom.": "Please enter your name.",
+  "Indiquez le nom de votre cabinet.": "Please enter your firm's name.",
   "Indiquez votre prénom et votre nom.": "Please enter your first and last name.",
   "Jour invalide.": "Invalid day.",
   "L'adhésion n'a pas pu être enregistrée. Réessayez ou appelez-nous au +33 1 84 80 12 34.": "The membership could not be recorded. Please try again or call us on +33 1 84 80 12 34.",

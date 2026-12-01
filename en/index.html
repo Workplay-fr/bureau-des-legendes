@@ -617,6 +617,29 @@ html.voile #voile{opacity:1;visibility:visible;transition:opacity .45s ease}
   .mv .mv-fin p.muted{font-size:14px;line-height:1.5}
   .mv .sceau,.mv .sceau svg{width:46px;height:46px}
 }
+/* Accès brokers : bascule dans la fenêtre de visite et lien dans « Venez voir le lieu » */
+.appel-actions{display:flex;flex-direction:column;align-items:flex-start;gap:18px}
+.appel-broker{background:none;border:0;padding:0;cursor:pointer;font:400 13px/1.4 var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--noir);text-align:left}
+.appel-broker span{color:var(--gris)}
+.appel-broker i{display:inline-block;font-style:normal;transition:transform .4s var(--ease)}
+.appel-broker:hover i{transform:translateX(5px)}
+.appel-broker:hover{text-decoration:underline;text-underline-offset:4px}
+.mv-mode{display:flex;gap:0;margin-top:16px;border:1px solid var(--line-2);align-self:flex-start}
+.mv-mode button{background:none;border:0;padding:9px 14px;cursor:pointer;font:400 11.5px/1.2 var(--f);letter-spacing:.16em;text-transform:uppercase;color:var(--gris);transition:background .3s,color .3s}
+.mv-mode button[aria-selected="true"]{background:var(--noir);color:#fff}
+.mv.fini .mv-mode{display:none}
+#mv.broker .mv-corps{overflow:auto}
+#br-form .champs{gap:14px 20px}
+.br-dispo{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.br-dispo .choix span{align-items:flex-start;text-align:left;min-height:74px;padding:10px 12px;gap:4px;text-transform:none;letter-spacing:0}
+.br-dispo .choix span b{font:400 14px/1.25 var(--f);letter-spacing:.02em}
+.br-dispo .choix span small{letter-spacing:.04em;font-size:12px;line-height:1.35;text-transform:none}
+.br-dispo .choix.pris span{opacity:.45;cursor:not-allowed}
+.br-dispo .choix.pris:hover span{border-color:var(--line-2)}
+.br-direct{display:inline-flex;align-items:center;gap:8px;margin-left:10px;color:var(--noir);letter-spacing:.14em}
+.br-direct::before{content:"";width:6px;height:6px;border-radius:50%;background:#3C6A9E;box-shadow:0 0 0 0 rgba(60,106,158,.5);animation:brPouls 2s infinite}
+@keyframes brPouls{70%{box-shadow:0 0 0 7px rgba(60,106,158,0)}100%{box-shadow:0 0 0 0 rgba(60,106,158,0)}}
+@media (max-width:560px){.mv-mode button{padding:9px 10px;letter-spacing:.1em}}
 /* Fenêtres agrandies (visite, salle) */
 @media (min-width:900px){
   .mv-panneau{width:min(1360px,100%) !important;height:min(880px,calc(100vh - 48px));max-height:none !important;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) !important}
@@ -1294,7 +1317,8 @@ section.tf-q{padding-block:0}
 <section class="appel deep" id="appel">
   <div class="wrap">
     <div><span class="label">Your mission, should you choose to accept it</span><h2 style="margin-top:18px">Come and see the place for yourself.</h2></div>
-    <div class="hero-cta" style="margin:0"><a class="btn btn-or" data-portal="tour" href="#">Book a visit</a><button class="btn btn-fil" type="button" data-membre="">Become a member</button></div>
+    <div class="appel-actions"><div class="hero-cta" style="margin:0"><a class="btn btn-or" data-portal="tour" href="#">Book a visit</a><button class="btn btn-fil" type="button" data-membre="">Become a member</button></div>
+    <button class="appel-broker" type="button" data-broker=""><span>Broker or introducer?</span> Introduce a client to us <i aria-hidden="true">→</i></button></div>
   </div>
 </section>
 
@@ -1334,8 +1358,12 @@ section.tf-q{padding-block:0}
     <figure class="mv-photo"><img src="../img/facade.jpg" alt=""><img class="apres" src="../img/verriere-nuit.jpg" alt="" loading="lazy"><p id="mv-legende"><b>312, boulevard Haussmann</b>Paris 9<sup>th</sup> · Monday to Saturday</p></figure>
     <div class="mv-corps">
       <div class="mv-tete">
-        <div><span class="label">Book a visit</span><h2 id="mv-titre">Come and see the place.</h2></div>
+        <div><span class="label" id="mv-sur">Book a visit</span><h2 id="mv-titre">Come and see the place.</h2></div>
         <button class="mv-fermer" type="button" data-fermer aria-label="Close"></button>
+      </div>
+      <div class="mv-mode" role="tablist" aria-label="Who is making the request?">
+        <button type="button" role="tab" id="mv-mode-moi" aria-selected="true">For me or my team</button>
+        <button type="button" role="tab" id="mv-mode-broker" aria-selected="false">I'm a broker</button>
       </div>
       <div class="mv-etapes" aria-hidden="true"><span class="ok"></span><span id="mv-e2"></span></div>
       <form id="mv-form" novalidate>
@@ -1368,6 +1396,44 @@ section.tf-q{padding-block:0}
           <label class="accord"><input type="checkbox" id="mv-accord" required> I agree that Bureau des Légendes may contact me about this visit.</label>
           <div class="mv-pied"><button class="lien" type="button" id="mv-retour">← Back</button><button class="btn btn-or" type="submit" id="mv-envoyer">Send my request</button></div>
           <p class="mv-statut" id="mv-statut" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+      <form id="br-form" novalidate hidden>
+        <div class="mv-etape on" id="br-etape1">
+          <div class="champs">
+            <div class="champ large"><label class="t" for="br-cabinet">Your firm</label><select id="br-cabinet" name="cabinet" required>
+              <option value="">Choose your firm</option>
+              <optgroup label="Commercial real estate advisers"><option>CBRE</option><option>JLL</option><option>Cushman &amp; Wakefield</option><option>BNP Paribas Real Estate</option><option>Knight Frank</option><option>Savills</option><option>Colliers</option><option>Arthur Loyd</option><option>Evolis</option></optgroup>
+              <optgroup label="Flexible office specialists"><option>Flashoffice</option><option>Instant Offices (The Instant Group)</option><option>Workthere</option><option>Bureaux à Partager</option><option>Hubble</option></optgroup>
+              <optgroup label="Other"><option value="autre">Independent or other firm</option></optgroup>
+            </select><span class="msg"></span></div>
+            <div class="champ large" id="br-autre-champ" hidden><label class="t" for="br-autre">Firm name</label><input id="br-autre" name="cabinet_autre" autocomplete="organization"><span class="msg"></span></div>
+            <div class="champ"><label class="t" for="br-nom">First and last name</label><input id="br-nom" name="nom" autocomplete="name" required><span class="msg"></span></div>
+            <div class="champ"><label class="t" for="br-tel">Phone</label><input id="br-tel" name="tel" type="tel" autocomplete="tel"><span class="msg"></span></div>
+            <div class="champ large"><label class="t" for="br-email">Work email</label><input id="br-email" name="email" type="email" autocomplete="email" required><span class="msg"></span></div>
+          </div>
+          <div class="mv-pied"><span class="mv-statut">Your request goes straight to our sales lead.</span><button class="btn btn-or" type="button" id="br-suite">The client's needs</button></div>
+        </div>
+        <div class="mv-etape" id="br-etape2">
+          <div class="champs">
+            <div class="champ"><label class="t" for="br-client">Client (optional)</label><input id="br-client" name="client" placeholder="Confidential for now? Leave blank."><span class="msg"></span></div>
+            <div class="champ"><label class="t" for="br-equipe">Team size</label><select id="br-equipe" name="equipe"><option value="1 à 5 postes">1 to 5 desks</option><option value="6 à 10 postes" selected>6 to 10 desks</option><option value="11 à 20 postes">11 to 20 desks</option><option value="21 à 50 postes">21 to 50 desks</option><option value="Plus de 50 postes">More than 50 desks</option><option value="À préciser">To be confirmed</option></select><span class="msg"></span></div>
+          </div>
+          <fieldset><legend id="br-espaces-titre">What they are looking for</legend><div class="lignes" id="br-espaces">
+            <label class="choix"><input type="checkbox" name="espaces" value="Bureau privé" checked><span>Private office</span></label>
+            <label class="choix"><input type="checkbox" name="espaces" value="Postes résidents"><span>Resident desks</span></label>
+            <label class="choix"><input type="checkbox" name="espaces" value="Plateau privatisé"><span>Private floor</span></label>
+            <label class="choix"><input type="checkbox" name="espaces" value="Domiciliation"><span>Business address</span></label>
+          </div></fieldset>
+          <div class="champs">
+            <div class="champ"><label class="t" for="br-delai">Move-in</label><select id="br-delai" name="delai"><option value="Dès que possible">As soon as possible</option><option value="Sous 3 mois" selected>Within 3 months</option><option value="3 à 6 mois">3 to 6 months</option><option value="Au-delà de 6 mois">Beyond 6 months</option></select><span class="msg"></span></div>
+            <div class="champ"><label class="t" for="br-budget">Budget (optional)</label><input id="br-budget" name="budget" placeholder="Per desk or in total, excl. VAT"><span class="msg"></span></div>
+            <div class="champ large"><label class="t" for="br-besoins">Their needs</label><textarea id="br-besoins" name="besoins" rows="1" placeholder="Commitment, meeting rooms, image, constraints…"></textarea></div>
+          </div>
+          <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label for="br-site">Website</label><input id="br-site" name="site_web" tabindex="-1" autocomplete="off"></div>
+          <label class="accord"><input type="checkbox" id="br-accord" required> I agree that the Bureau des Légendes may contact me about this request.</label>
+          <div class="mv-pied"><button class="lien" type="button" id="br-retour">← Your details</button><button class="btn btn-or" type="submit" id="br-envoyer">Send the request</button></div>
+          <p class="mv-statut" id="br-statut" role="status" aria-live="polite"></p>
         </div>
       </form>
       <div class="mv-fin" id="mv-fin">
@@ -1671,7 +1737,8 @@ const DANS_CLAUDE = !!(window.claude && window.claude.use);
 function ouvrir(){
   dernierFocus = document.activeElement;
   mv.hidden = false; mv.classList.remove("ferme"); document.body.classList.add("modal-ouverte");
-  ouvertLe = Date.now(); etape(1); document.getElementById("mv-fin").classList.remove("on"); form.hidden = false; statut("");
+  ouvertLe = Date.now(); choisirMode("moi"); etape(1); document.getElementById("mv-fin").classList.remove("on"); form.hidden = false; statut("");
+  const pm = document.querySelector("#mv-fin p.muted"); if (pm.dataset.orig) pm.innerHTML = pm.dataset.orig; else pm.dataset.orig = pm.innerHTML;
   mv.classList.remove("fini"); document.getElementById("mv-legende").innerHTML = "<b>312, boulevard Haussmann</b>Paris 9<sup>th</sup> · Monday to Saturday";
   setTimeout(() => mv.querySelector(".jours input:checked")?.focus(), 60);
 }
@@ -1787,6 +1854,106 @@ form.addEventListener("submit", async e => {
     else statut("No response from Nexudus. The request may have been recorded: check the CRM before sending again.", true);
   } finally { b.disabled = false; b.textContent = "Send my request"; }
 });
+
+
+/* Brokers et apporteurs d'affaires : même fenêtre, second formulaire. La demande arrive dans le CRM Nexudus,
+   tableau « Brokers · Apporteurs d'affaires », avec le broker en apporteur. Les espaces libres sont lus en direct sur le plan Nexudus. */
+const brForm = document.getElementById("br-form"), EN_PAGE = document.documentElement.lang === "en";
+const T_MODE = EN_PAGE
+  ? { moi:["Book a visit","Come and see the place."], broker:["Brokers and introducers","Introduce a client to us."] }
+  : { moi:["Réserver une visite","Venez voir le lieu."], broker:["Brokers et apporteurs d'affaires","Présentez-nous un client."] };
+let mode = "moi";
+function choisirMode(m){
+  mode = m; const b = m === "broker";
+  mv.classList.toggle("broker", b);
+  document.getElementById("mv-mode-moi").setAttribute("aria-selected", String(!b));
+  document.getElementById("mv-mode-broker").setAttribute("aria-selected", String(b));
+  document.getElementById("mv-sur").textContent = T_MODE[m][0];
+  document.getElementById("mv-titre").textContent = T_MODE[m][1];
+  form.hidden = b; brForm.hidden = !b;
+  etapeBr(1); etape(1); statut(""); brStatut("");
+}
+function etapeBr(n){
+  document.getElementById("br-etape1").classList.toggle("on", n === 1);
+  document.getElementById("br-etape2").classList.toggle("on", n === 2);
+  document.getElementById("mv-e2").classList.toggle("ok", n === 2);
+  if (n === 2) setTimeout(() => document.getElementById("br-client").focus(), 60);
+}
+function brStatut(t, err){ const s = document.getElementById("br-statut"); s.innerHTML = t; s.classList.toggle("err", !!err); if (err && t) s.scrollIntoView({ block:"nearest", behavior:"smooth" }); }
+document.getElementById("mv-mode-moi").addEventListener("click", () => choisirMode("moi"));
+document.getElementById("mv-mode-broker").addEventListener("click", () => choisirMode("broker"));
+document.querySelectorAll("[data-broker]").forEach(x => x.addEventListener("click", e => { e.preventDefault(); closeMenu(); ouvrir(); choisirMode("broker"); setTimeout(() => document.getElementById("br-cabinet").focus(), 80); }));
+const cabinet = document.getElementById("br-cabinet"), autreChamp = document.getElementById("br-autre-champ");
+cabinet.addEventListener("change", () => { autreChamp.hidden = cabinet.value !== "autre"; if (!autreChamp.hidden) document.getElementById("br-autre").focus(); });
+const regleBr = (id, test, msg, etat) => { const el = document.getElementById(id), c = el.closest(".champ"), bad = !test(el.value.trim()); c.classList.toggle("err", bad); c.querySelector(".msg").textContent = bad ? msg : ""; if (bad && etat.ok){ el.focus(); etat.ok = false; } };
+function validerBr1(){
+  const e = { ok:true };
+  regleBr("br-cabinet", v => !!v, EN_PAGE ? "Choose your firm." : "Choisissez votre cabinet.", e);
+  if (cabinet.value === "autre") regleBr("br-autre", v => v.length >= 2, EN_PAGE ? "Enter your firm's name." : "Indiquez le nom de votre cabinet.", e);
+  regleBr("br-nom", v => v.length >= 2, EN_PAGE ? "Enter your name." : "Please enter your name.", e);
+  regleBr("br-email", v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), EN_PAGE ? "This email address is not valid." : "This email address is not valid.", e);
+  regleBr("br-tel", v => !v || v.replace(/\D/g,"").length >= 8, EN_PAGE ? "This number looks incomplete." : "This number looks incomplete.", e);
+  return e.ok;
+}
+document.getElementById("br-suite").addEventListener("click", () => { if (validerBr1()) etapeBr(2); });
+document.getElementById("br-retour").addEventListener("click", () => etapeBr(1));
+
+// Espaces libres en direct (plan d'étage Nexudus, via /api/catalogue) : chaque carte peut être cochée pour le client.
+function brokerDispo(c){
+  const box = document.getElementById("br-espaces"); if (!box || !c) return;
+  const nb = n => Number(n).toLocaleString(EN_PAGE ? "en-GB" : "en-GB"), cartes = [];
+  for (const b of c.bureaux || []){
+    const plateau = /plateau/i.test(b.nom), nom = plateau ? (EN_PAGE ? "Private floor" : "Plateau privatisé") : b.nom;
+    const det = [b.etage, b.capacite && `${b.capacite} ${EN_PAGE ? "desks" : "postes"}`, b.surface && `${nb(b.surface)} m²`].filter(Boolean).join(" · ");
+    const prix = b.prix ? `${nb(b.prix)} € HT${EN_PAGE ? "/month" : "/mois"}` : "";
+    cartes.push(b.libre
+      ? `<label class="choix"><input type="checkbox" name="espaces" value="${esc(nom)}"><span><b>${esc(nom)}</b><small>${esc(det)}</small><small>${esc(prix)}</small></span></label>`
+      : `<label class="choix pris" title="${EN_PAGE ? "Let at the moment" : "Occupé en ce moment"}"><input type="checkbox" disabled><span><b>${esc(nom)}</b><small>${esc(det)}</small><small>${EN_PAGE ? "Let · waiting list" : "Occupé · liste d'attente"}</small></span></label>`);
+  }
+  const pa = c.postesAttitres, resident = (c.formules || []).find(f => f.id === 1415397039);
+  if (pa && pa.total) cartes.push(pa.libres
+    ? `<label class="choix"><input type="checkbox" name="espaces" value="${EN_PAGE ? "Resident desks" : "Postes résidents"}"><span><b>${EN_PAGE ? "Resident desks" : "Postes résidents"}</b><small>${pa.libres} ${EN_PAGE ? "free of" : (pa.libres > 1 ? "libres sur" : "libre sur")} ${pa.total} · ${EN_PAGE ? "2nd floor" : "2nd floor"}</small><small>${resident ? `${nb(resident.prix)} € HT${EN_PAGE ? "/desk/month" : "/poste/mois"}` : ""}</small></span></label>`
+    : `<label class="choix pris"><input type="checkbox" disabled><span><b>${EN_PAGE ? "Resident desks" : "Postes résidents"}</b><small>${EN_PAGE ? "Full at the moment" : "Complet en ce moment"}</small></span></label>`);
+  cartes.push(`<label class="choix"><input type="checkbox" name="espaces" value="${EN_PAGE ? "Other / to be defined" : "Autre ou à définir"}"><span><b>${EN_PAGE ? "Something else" : "Autre besoin"}</b><small>${EN_PAGE ? "Tell us below" : "Précisez ci-dessous"}</small></span></label>`);
+  if (cartes.length < 2) return;
+  box.className = "br-dispo"; box.innerHTML = cartes.join("");
+  const heure = new Date().toLocaleTimeString(EN_PAGE ? "en-GB" : "en-GB", { hour:"2-digit", minute:"2-digit", timeZone:"Europe/Paris" });
+  document.getElementById("br-espaces-titre").innerHTML = `${EN_PAGE ? "Available now" : "Disponible en ce moment"}<span class="br-direct">${EN_PAGE ? "Live from Nexudus" : "En direct de Nexudus"} · ${heure}</span>`;
+}
+
+brForm.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!validerBr1()){ etapeBr(1); return; }
+  if (!document.getElementById("br-accord").checked){ brStatut(EN_PAGE ? "Tick the box so we can get back to you." : "Tick the box so that we can contact you.", true); return; }
+  const f = new FormData(brForm), q = new URLSearchParams(location.search), b = document.getElementById("br-envoyer");
+  const v = { cabinet: cabinet.value === "autre" ? "" : cabinet.value, cabinet_autre: f.get("cabinet_autre") || "", nom: f.get("nom").trim(), email: f.get("email").trim().toLowerCase(), tel: f.get("tel").trim(),
+    client: f.get("client").trim(), equipe: f.get("equipe"), espaces: f.getAll("espaces"), delai: f.get("delai"), budget: f.get("budget").trim(), besoins: f.get("besoins").trim() };
+  b.disabled = true; b.innerHTML = '<span class="envoi" aria-hidden="true"></span>' + (EN_PAGE ? "Sending" : "Sending"); brStatut(EN_PAGE ? "Saving to Nexudus…" : "Saving in Nexudus…");
+  try {
+    const r = await fetch("/api/broker", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ ...v, accord:true, site_web:document.getElementById("br-site").value, ouvert_le:ouvertLe,
+      lang: EN_PAGE ? "en" : "fr", utm_source:q.get("utm_source"), utm_medium:q.get("utm_medium"), utm_campaign:q.get("utm_campaign") }) });
+    let d = {}; try { d = await r.json(); } catch(_) {}
+    if (!r.ok || !d.ok) throw new Error(d.erreur || (EN_PAGE ? "The request could not be sent." : "The request could not be sent."));
+    brStatut(""); finiBr(v, d);
+  } catch (err){ brStatut(esc(err.message), true); }
+  finally { b.disabled = false; b.textContent = EN_PAGE ? "Send the request" : "Transmettre la demande"; }
+});
+function finiBr(v, d){
+  brForm.hidden = true;
+  const cab = v.cabinet || v.cabinet_autre;
+  document.getElementById("mv-prenom").textContent = (v.nom.split(/\s+/)[0] || "") + ",";
+  const p = document.querySelector("#mv-fin p.muted");
+  p.innerHTML = EN_PAGE ? `Your request is with our sales lead. We will call you back within one working day at <b>${esc(v.email)}</b>${v.tel ? " or by phone" : ""}.`
+                        : `Votre demande est entre les mains de notre responsable commercial. Nous revenons vers vous sous un jour ouvré, à <b>${esc(v.email)}</b>${v.tel ? " ou par téléphone" : ""}.`;
+  document.getElementById("mv-recap").innerHTML = [[EN_PAGE ? "Firm" : "Cabinet", cab], ["Client", v.client || (EN_PAGE ? "Confidential" : "Confidentiel")], [EN_PAGE ? "Team" : "Équipe", v.equipe]]
+    .map(([k,x]) => `<li><span>${k}</span>${esc(x)}</li>`).join("");
+  document.getElementById("mv-crm").innerHTML = EN_PAGE ? "Added to the Nexudus CRM: <b>Brokers · Introducers</b>, with you as the introducer." : "Ajoutée au CRM Nexudus : <b>Brokers · Apporteurs d'affaires</b>, avec vous en apporteur.";
+  const t = document.getElementById("mv-fin-titre");
+  t.innerHTML = (EN_PAGE ? ["Thank", "you."] : ["Bien", "reçu."]).map((m, i) => `<span class="m"><span style="animation-delay:${(0.95 + i * 0.12).toFixed(2)}s">${m}</span></span>`).join(" ");
+  const fin = document.getElementById("mv-fin"); fin.classList.remove("on"); void fin.offsetWidth; fin.classList.add("on");
+  mv.classList.add("fini");
+}
+if (/^#brokers?$/.test(location.hash)) setTimeout(() => document.querySelector("[data-broker]")?.click(), 400);
 
 
 /* Réservation de salle : créneaux réels lus dans Nexudus, paiement simulé, réservation réelle créée dans Nexudus. */
@@ -2533,7 +2700,7 @@ function prixDans(t, n){ return n == null ? t : String(t).replace(/\d+(?:[.,]\d+
       document.getElementById("ag-liste").innerHTML = evs.map(e => { const d = new Date(e.debut);
         return `<a class="ag-ev" href="../${PORTAL}/events" target="_blank" rel="noopener"><span class="ag-date"><b>${d.toLocaleDateString(LG, { day:"numeric", ...TZ })}</b>${ech(d.toLocaleDateString(LG, { month:"long", ...TZ }))} · ${ech(d.toLocaleDateString(LG, { weekday:"long", ...TZ }))} · ${ech(d.toLocaleTimeString(LG, { hour:"numeric", minute:"2-digit", ...TZ }))}</span><h3>${ech(e.nom)}</h3><p>${ech(e.resume)}</p><span class="ag-lieu">${ech(e.lieu)}${e.places ? ` · ${e.places} seats` : ""}</span><span class="lien">Sign up</span></a>`; }).join("");
       document.getElementById("agenda").hidden = false; }
-    dessinerSalles(); dessinerJours(); dessinerFormules();
+    dessinerSalles(); dessinerJours(); dessinerFormules(); brokerDispo(c);
     const mini = Math.min(...SALLES_UI.map(x => x.prix)), petit = document.querySelector(".trio-l[data-salle] small");
     if (petit) petit.textContent = prixDans(petit.textContent, mini);
     NIVEAUX[0].detail = prixDans(NIVEAUX[0].detail, mini);
